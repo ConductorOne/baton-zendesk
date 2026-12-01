@@ -1,5 +1,5 @@
 # `baton-zendesk` [![Go Reference](https://pkg.go.dev/badge/github.com/conductorone/baton-zendesk.svg)](https://pkg.go.dev/github.com/conductorone/baton-zendesk) ![verify](https://github.com/conductorone/baton-zendesk/actions/workflows/verify.yaml/badge.svg)
-`baton-zendesk` is a connector for Zendesk built using the [Baton SDK](https://github.com/conductorone/baton-sdk). It communicates with the Zendesk API to sync data about users, groups and enterprise.
+`baton-zendesk` is a connector for Zendesk built using the [Baton SDK](https://github.com/conductorone/baton-sdk). It communicates with the Zendesk API to sync data about team members, groups, organizations and roles.
 
 Check out [Baton](https://github.com/conductorone/baton) to learn more about the project in general.
 
@@ -78,6 +78,10 @@ baton resources
 - Groups
 - Organizations
 - Roles
+
+Syncing requires access to Zendesk custom roles (Enterprise plan or above, with an active Zendesk Support product). If Zendesk refuses the custom roles request, the whole sync fails, including groups, organizations and team members.
+
+With `--provisioning`, the connector grants and revokes group membership, organization membership and custom role assignment, and creates, deletes, enables and disables accounts. The `admin` entitlements on groups, organizations and roles reflect the user's Zendesk system role rather than a per-resource permission; see [`docs/connector.mdx`](docs/connector.mdx) for how grants and revokes on them behave.
 
 # Contributing, Support, and Issues
 
