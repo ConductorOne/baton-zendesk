@@ -26,7 +26,21 @@ The Zendesk connector supports [automatic account provisioning and deprovisionin
 If Zendesk reports that the email is already used by another user, the connector returns that existing agent or admin instead of failing. It does not change the existing user's role, suspension or other attributes. If no single active agent or admin has that primary email, account creation fails with an "already exists" error.
 
 <Note>
-**Role provisioning scope.** Granting and revoking custom roles (Enterprise plan) is fully supported and switches a user between Zendesk custom roles. Revoke clears the user's custom role and reverts them to the base agent role. The built-in `agent` and `admin` role entitlements cannot be revoked directly — to downgrade a user, assign them a lower role instead.
+**Custom roles and provisioning.** The connector requires the Zendesk Enterprise plan or above with an active Support product to list custom roles; if that request fails, the whole sync fails, including groups, organizations, and accounts. Granting and revoking custom roles is fully supported and switches a user between Zendesk custom roles. Every role exposes an `agent` and an `admin` entitlement, and a user who holds the role appears under the entitlement that matches their Zendesk system role. Granting either entitlement assigns that custom role to the user. Revoking either entitlement clears the user's custom role and reverts them to the base agent role. Neither operation changes the user's system role (agent or admin); to change it, update the user in Zendesk.
+
+The Roles list can also include Zendesk built-in roles, such as Light agent, Contributor, Admin, and Billing admin, alongside the account's custom roles.
+</Note>
+
+<Note>
+**Group and organization `admin` entitlements.** Zendesk group and organization memberships have no admin level of their own. The `admin` entitlement on a group or organization reflects the member's Zendesk system role, not a per-group or per-organization permission:
+
+- A Zendesk admin who belongs to a group holds both `member` and `admin` on it. An agent holds only `member`.
+- An organization member holds `admin` if they are a Zendesk admin, and `agent` otherwise.
+
+The connector currently handles `admin` grants and revokes as membership changes:
+
+- Granting `admin` adds the user as a regular member and does not change their system role. If the user is not a Zendesk admin, the `admin` grant does not appear after the next sync.
+- Revoking `admin` removes the user's whole membership in that group or organization.
 </Note>
 
 <Note>
