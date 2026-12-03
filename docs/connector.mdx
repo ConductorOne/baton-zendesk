@@ -26,11 +26,7 @@ The Zendesk connector supports [automatic account provisioning and deprovisionin
 If Zendesk reports that the email is already used by another user, the connector returns that existing agent or admin instead of failing. It does not change the existing user's role, suspension or other attributes. If no single active agent or admin has that primary email, account creation fails with an "already exists" error.
 
 <Note>
-**Custom roles are required to sync.** The connector lists Zendesk custom roles on every sync, which requires the Zendesk Enterprise plan or above and an active Zendesk Support product. If Zendesk refuses the custom roles request, the whole sync fails, including groups, organizations, and accounts.
-</Note>
-
-<Note>
-**Role provisioning scope.** Granting and revoking custom roles is fully supported and switches a user between Zendesk custom roles. Every role exposes an `agent` and an `admin` entitlement, and a user who holds the role appears under the entitlement that matches their Zendesk system role. Granting either entitlement assigns that custom role to the user. Revoking either entitlement clears the user's custom role and reverts them to the base agent role. Neither operation changes the user's system role (agent or admin); to change it, update the user in Zendesk.
+**Custom roles and provisioning.** The connector requires the Zendesk Enterprise plan or above with an active Support product to list custom roles; if that request fails, the whole sync fails, including groups, organizations, and accounts. Granting and revoking custom roles is fully supported and switches a user between Zendesk custom roles. Every role exposes an `agent` and an `admin` entitlement, and a user who holds the role appears under the entitlement that matches their Zendesk system role. Granting either entitlement assigns that custom role to the user. Revoking either entitlement clears the user's custom role and reverts them to the base agent role. Neither operation changes the user's system role (agent or admin); to change it, update the user in Zendesk.
 
 The Roles list can also include Zendesk built-in roles, such as Light agent, Contributor, Admin, and Billing admin, alongside the account's custom roles.
 </Note>
