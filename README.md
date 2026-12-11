@@ -1,7 +1,7 @@
 # `baton-zendesk` [![Go Reference](https://pkg.go.dev/badge/github.com/conductorone/baton-zendesk.svg)](https://pkg.go.dev/github.com/conductorone/baton-zendesk) ![verify](https://github.com/conductorone/baton-zendesk/actions/workflows/verify.yaml/badge.svg)
 `baton-zendesk` is a connector for Zendesk built using the [Baton SDK](https://github.com/conductorone/baton-sdk). It communicates with the Zendesk API to sync data about team members, groups, organizations and roles.
 
-Check out [Baton](https://github.com/conductorone/baton) to learn more about the project in general.
+Check out [Baton](https://github.com/conductorone/baton-sdk) to learn more about the project in general.
 
 # Getting Started
 You can try out the Zendesk platform with a free, 14-day trial account. If you're interested in becoming a Zendesk developer partner, you can convert your trial account into a sponsored Zendesk Support account.
@@ -58,13 +58,12 @@ baton resources
 
 ```
 docker run --rm -v $(pwd):/out -e BATON_SUBDOMAIN=clientSubdomain -e BATON_AUTH_METHOD=oauth-client-credentials -e BATON_OAUTH_CLIENT_ID=oauthClientId -e BATON_OAUTH_CLIENT_SECRET=oauthClientSecret public.ecr.aws/conductorone/baton-zendesk:latest -f "/out/sync.c1z"
-docker run --rm -v $(pwd):/out ghcr.io/conductorone/baton:latest -f "/out/sync.c1z" resources
 ```
 
 ## source
 
 ```
-go install github.com/conductorone/baton/cmd/baton@main
+git clone --depth 1 https://github.com/ConductorOne/baton-sdk && (cd baton-sdk && go install ./cmd/baton)
 go install github.com/conductorone/baton-zendesk/cmd/baton-zendesk@main
 
 BATON_SUBDOMAIN=clientSubdomain BATON_AUTH_METHOD=oauth-client-credentials BATON_OAUTH_CLIENT_ID=oauthClientId BATON_OAUTH_CLIENT_SECRET=oauthClientSecret baton-zendesk
