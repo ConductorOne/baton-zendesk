@@ -13,6 +13,8 @@ import (
 	"github.com/grpc-ecosystem/go-grpc-middleware/logging/zap/ctxzap"
 	"github.com/nukosuke/go-zendesk/zendesk"
 	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type orgResourceType struct {
@@ -128,7 +130,7 @@ func (o *orgResourceType) Grant(ctx context.Context, principal *v2.Resource, ent
 			zap.String("principal_type", principal.Id.ResourceType),
 			zap.String("principal_id", principal.Id.Resource),
 		)
-		return nil, nil, fmt.Errorf("baton-zendesk: only users can be granted organization membership")
+		return nil, nil, status.Error(codes.InvalidArgument, "baton-zendesk: only users can be granted organization membership")
 	}
 
 	userID, err := strconv.ParseInt(principal.Id.Resource, 10, 64)
@@ -181,7 +183,7 @@ func (o *orgResourceType) Revoke(ctx context.Context, grant *v2.Grant) (annotati
 			zap.String("principal_type", principal.Id.ResourceType),
 			zap.String("principal_id", principal.Id.Resource),
 		)
-		return nil, fmt.Errorf("baton-zendesk: only users can have organization membership revoked")
+		return nil, status.Error(codes.InvalidArgument, "baton-zendesk: only users can have organization membership revoked")
 	}
 
 	userID, err := strconv.ParseInt(principal.Id.Resource, 10, 64)

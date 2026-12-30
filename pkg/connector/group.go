@@ -15,6 +15,8 @@ import (
 	"github.com/grpc-ecosystem/go-grpc-middleware/logging/zap/ctxzap"
 	"github.com/nukosuke/go-zendesk/zendesk"
 	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 const (
@@ -142,7 +144,7 @@ func (g *groupResourceType) Grant(ctx context.Context, principal *v2.Resource, e
 			zap.String("principal_type", principal.Id.ResourceType),
 			zap.String("principal_id", principal.Id.Resource),
 		)
-		return nil, nil, fmt.Errorf("baton-zendesk: only users can be granted team membership")
+		return nil, nil, status.Error(codes.InvalidArgument, "baton-zendesk: only users can be granted team membership")
 	}
 
 	userID, err := strconv.ParseInt(principal.Id.Resource, 10, 64)
@@ -159,7 +161,7 @@ func (g *groupResourceType) Grant(ctx context.Context, principal *v2.Resource, e
 			zap.Int64("UserID", user.ID),
 			zap.String("user.Role", user.Role),
 		)
-		return nil, nil, fmt.Errorf("user must be a team member")
+		return nil, nil, status.Error(codes.InvalidArgument, "baton-zendesk: user must be a team member")
 	}
 
 	groupID, err := strconv.ParseInt(entitlement.Resource.Id.Resource, 10, 64)
@@ -203,7 +205,7 @@ func (g *groupResourceType) Revoke(ctx context.Context, grant *v2.Grant) (annota
 			zap.String("principal_type", principal.Id.ResourceType),
 			zap.String("principal_id", principal.Id.Resource),
 		)
-		return nil, fmt.Errorf("baton-zendesk: only team members can have group membership revoked")
+		return nil, status.Error(codes.InvalidArgument, "baton-zendesk: only team members can have group membership revoked")
 	}
 
 	userID, err := strconv.ParseInt(principal.Id.Resource, 10, 64)

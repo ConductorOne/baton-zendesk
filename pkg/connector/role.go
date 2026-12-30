@@ -15,6 +15,8 @@ import (
 	"github.com/grpc-ecosystem/go-grpc-middleware/logging/zap/ctxzap"
 	"github.com/nukosuke/go-zendesk/zendesk"
 	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type roleResourceType struct {
@@ -95,7 +97,7 @@ func (r *roleResourceType) Grant(ctx context.Context, principal *v2.Resource, en
 			zap.String("principal_type", principal.Id.ResourceType),
 			zap.String("principal_id", principal.Id.Resource),
 		)
-		return nil, nil, fmt.Errorf("baton-zendesk: only team members can be granted role membership")
+		return nil, nil, status.Error(codes.InvalidArgument, "baton-zendesk: only team members can be granted role membership")
 	}
 
 	userID, err := strconv.ParseInt(principal.Id.Resource, 10, 64)
@@ -130,7 +132,7 @@ func (r *roleResourceType) Revoke(ctx context.Context, g *v2.Grant) (annotations
 	entitlement := g.Entitlement
 
 	if principal.Id.ResourceType != resourceTypeTeam.Id {
-		return nil, fmt.Errorf("baton-zendesk: only team members can have role revoked, got %q",
+		return nil, status.Errorf(codes.InvalidArgument, "baton-zendesk: only team members can have role revoked, got %q",
 			principal.Id.ResourceType)
 	}
 
