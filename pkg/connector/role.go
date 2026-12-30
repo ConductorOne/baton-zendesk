@@ -11,10 +11,12 @@ import (
 	ent "github.com/conductorone/baton-sdk/pkg/types/entitlement"
 	"github.com/conductorone/baton-sdk/pkg/types/grant"
 	rs "github.com/conductorone/baton-sdk/pkg/types/resource"
+	"github.com/conductorone/baton-sdk/pkg/uhttp"
 	"github.com/conductorone/baton-zendesk/pkg/client"
 	"github.com/grpc-ecosystem/go-grpc-middleware/logging/zap/ctxzap"
 	"github.com/nukosuke/go-zendesk/zendesk"
 	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
 )
 
 type roleResourceType struct {
@@ -146,13 +148,42 @@ func (r *roleResourceType) Revoke(ctx context.Context, g *v2.Grant) (annotations
 		return nil, fmt.Errorf("baton-zendesk: invalid principal id: %w", err)
 	}
 
-	// Clearing the custom role via PUT is idempotent: if the user already has no custom role
-	// (or it was already cleared), Zendesk returns 200 and the field stays null. A deleted user
-	// surfaces as 404 on the PUT below, so no pre-GET is needed.
-	//
-	// Verified live (CXH-1284 probe): Zendesk rejects custom_role_id=0 with HTTP 400
-	// "Invalid custom role id"; only JSON null clears the field. Use a raw map with a
-	// nil value so encoding/json emits null (the typed UpdateUser would strip via omitempty).
+	roleID, err := strconv.ParseInt(entitlement.Resource.Id.Resource, 10, 64)
+	if err != nil {
+		return nil, uhttp.WrapErrors(codes.InvalidArgument, "baton-zendesk: invalid role id", err)
+	}
+
+	// A user holds a single custom role and the PUT below clears whichever one that is,
+	// so check that it is still the role named in the grant. The read and the write are
+	// separate requests, so a role change between them is still cleared.
+	user, err := r.client.GetUser(ctx, userID)
+	if err != nil {
+		if isNotFoundError(err) {
+			return annotations.New(&v2.GrantAlreadyRevoked{}), nil
+		}
+		return nil, fmt.Errorf("baton-zendesk: failed to get user %d before revoking custom role: %w", userID, err)
+	}
+
+	// Without this check an empty 200 body would read as "holds no custom role", and a
+	// mismatched one as another user's role. Unavailable, because the input is valid and
+	// repeating the read is safe.
+	if user.ID != userID {
+		return nil, uhttp.WrapErrors(codes.Unavailable, fmt.Sprintf(
+			"baton-zendesk: expected user %d before revoking custom role, got user %d", userID, user.ID))
+	}
+
+	if user.CustomRoleID != roleID {
+		l.Debug("baton-zendesk: user no longer holds the custom role, nothing to revoke",
+			zap.Int64("user_id", userID),
+			zap.Int64("role_id", roleID),
+			zap.Int64("current_role_id", user.CustomRoleID),
+		)
+		return annotations.New(&v2.GrantAlreadyRevoked{}), nil
+	}
+
+	// Zendesk rejects custom_role_id=0 with HTTP 400 "Invalid custom role id"; only JSON null
+	// clears the field. Use a raw map with a nil value so encoding/json emits null (the typed
+	// UpdateUser would strip via omitempty).
 	if _, err := r.client.UpdateUser(ctx, userID, map[string]any{
 		userKey: map[string]any{"custom_role_id": nil},
 	}); err != nil {
